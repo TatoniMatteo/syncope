@@ -43,4 +43,12 @@ under the License.
     <module>enduser</module>
     <module>common-ui</module>
   </modules>
+  <profiles>
+    <profile>
+      <id>enduser-react</id>
+      <modules>
+        <module>enduser-react</module>
+      </modules>
+    </profile>
+  </profiles>
 </project>
