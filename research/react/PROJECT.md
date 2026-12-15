@@ -26,3 +26,12 @@ Preserve functional behavior and business rules, not Wicket visual layouts, page
 
 ## Immutable Core boundary (confirmed)
 Core must not be modified, including REST contracts and business logic. Recover existing functional capabilities, improve UX and efficiency, not Wicket implementation details. Use existing Core APIs and Wicket-independent client infrastructure. If a desired feature cannot be achieved safely within existing APIs, document the limitation and redesign or defer it; never change Core. This supersedes previous wording permitting justified Core changes.
+
+## Confirmed product and research decisions
+- Enduser fully responsive; Console desktop-first with usable smaller-screen layouts.
+- Extensive customization, including whole pages and application shell, while preserving security invariants.
+- Administrative UI configuration where existing Core APIs permit; deployment configuration and personal preferences remain distinct. Exact examples and visual identity pending user feedback.
+- Any proposed removal or replacement that drops existing functionality requires explicit prior user discussion and approval.
+- TypeScript strict, Storybook and linting accepted. Defer new automated test implementation to the final project phase; evaluate Java Selenium or Java Playwright for browser tests, consistent with existing Java tests. Do not remove existing tests or equate deferred tests with validated behavior; targeted feasibility checks remain distinct and require agreement.
+- Independent research project, no release commitment or upstream PR action. Add React without disrupting existing Wicket. A potential future PR is outside current scope; upstream write prohibition remains absolute.
+- User-facing research summaries should be concise; detailed evidence belongs in repository documents.
