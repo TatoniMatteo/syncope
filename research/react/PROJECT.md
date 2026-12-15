@@ -30,7 +30,7 @@ Core must not be modified, including REST contracts and business logic. Recover 
 ## Confirmed product and research decisions
 - Enduser fully responsive; Console desktop-first with usable smaller-screen layouts.
 - Extensive customization, including whole pages and application shell, while preserving security invariants.
-- Administrative UI configuration where existing Core APIs permit; deployment configuration and personal preferences remain distinct. Exact examples and visual identity pending user feedback.
+- Administrative UI configuration where existing Core APIs permit; deployment configuration and personal preferences remain distinct. Shared MUI visual identity confirmed: spacious Enduser, compact Console. Theme definition and branding are deployment file configuration, not administrative UI settings. Personal light/dark/system mode selection remains a preference within the configured theme; no UI editing of theme tokens. Administrative UI configuration for other supported settings and personal preferences confirmed.
 - Any proposed removal or replacement that drops existing functionality requires explicit prior user discussion and approval.
 - TypeScript strict, Storybook and linting accepted. Defer new automated test implementation to the final project phase; evaluate Java Selenium or Java Playwright for browser tests, consistent with existing Java tests. Do not remove existing tests or equate deferred tests with validated behavior; targeted feasibility checks remain distinct and require agreement.
 - Independent research project, no release commitment or upstream PR action. Add React without disrupting existing Wicket. A potential future PR is outside current scope; upstream write prohibition remains absolute.
