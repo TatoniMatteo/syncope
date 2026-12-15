@@ -11,9 +11,12 @@ Redesign the Enduser first and Console second, sharing a coherent, accessible, e
 - Reuse existing entitlements, improving consistency rather than inventing a replacement authorization model.
 - Support customization without forking; shared application shell; progressive non-blocking loading.
 - Research before implementation. Pin source revisions, cite official documentation, compare alternatives and record decisions. Proposed technologies (TypeScript strict, Spring BFF, Vite, TanStack Query, React Hook Form, Storybook) remain subject to study.
-- Research branch only; no application code changes. Implementation agents receive bounded specifications after design review. No upstream PR without maintainer approval.
+- Research branch only; no application code changes. Implementation agents receive bounded specifications after design review. Never write to the upstream repository.
 
 See REQUIREMENTS.md and ROADMAP.md.
 
 ## Repository write boundary (mandatory)
 `apache/syncope` is strictly read-only. All writes, including commits, branches, issues, pull requests, comments and settings changes, must target `TatoniMatteo/syncope` only. Never write to the upstream repository. This overrides any earlier wording about upstream PR approval.
+
+## Frontend coexistence (confirmed)
+Wicket remains supported and unchanged by default. React is an optional alternative, independently selectable for Enduser and later Console through application properties at startup. No removal of Wicket or forced migration. The exact property names, module layout, dependency isolation and Spring auto-configuration strategy remain to be designed and validated.
