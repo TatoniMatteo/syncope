@@ -3,7 +3,7 @@
 Status: research only. Baseline: apache/syncope master at 7748a378ef0478c81cb2007ff63e8259c1a9a7eb (2026-12-15).
 
 ## Vision
-Redesign the Enduser first and Console second, sharing a coherent, accessible, extensible Material UI design system. Preserve Core business logic and functional parity unless an explicit decision documents a change. Target Syncope 5, not 4.x.
+Redesign the Enduser first and Console second, sharing a coherent, accessible, extensible Material UI design system. Preserve Core business logic and functional parity unless an explicit decision documents a frontend change. Target Syncope 5, not 4.x.
 
 ## Constraints
 - React and MUI; no mandatory commercial dependencies. Verify ASF third-party licensing, distributed bundles, assets and transitive dependencies.
@@ -23,3 +23,6 @@ Wicket remains supported and unchanged by default. React is an optional alternat
 
 ## Independent UX redesign (confirmed)
 Preserve functional behavior and business rules, not Wicket visual layouts, page hierarchy, interaction patterns or class architecture. React is a new UX designed with native React composition and MUI; existing UI and extension points are evidence of capabilities, not templates to reproduce.
+
+## Immutable Core boundary (confirmed)
+Core must not be modified, including REST contracts and business logic. Recover existing functional capabilities, improve UX and efficiency, not Wicket implementation details. Use existing Core APIs and Wicket-independent client infrastructure. If a desired feature cannot be achieved safely within existing APIs, document the limitation and redesign or defer it; never change Core. This supersedes previous wording permitting justified Core changes.
