@@ -21,4 +21,6 @@ Initial baseline, subject to refinement through research. Acceptance criteria ar
 | REQ-15 | Performance | Establish reproducible budgets and representative datasets; measure startup, interactions, query cost and bundle size |
 | REQ-16 | Optional frontend coexistence | Wicket remains default; React is opt-in via a simple supported dependency, profile or configuration mechanism; only selected frontend routes, filters and security configuration are active; existing Wicket customizations and deployments continue working. |
 
+| REQ-17 | Independent UX redesign | Preserve functional capabilities and document intentional changes; do not reproduce Wicket layouts or interaction patterns 1:1; design native React composition and modern UX. |
+
 All requirements apply across Enduser and Console where relevant. Core changes require a documented rationale. Exact APIs, libraries and thresholds are not finalized.
