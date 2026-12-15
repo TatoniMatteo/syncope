@@ -1,0 +1,16 @@
+# Syncope 5 React frontend redesign
+
+Status: research only. Baseline: apache/syncope master at 7748a378ef0478c81cb2007ff63e8259c1a9a7eb (2026-12-15).
+
+## Vision
+Redesign the Enduser first and Console second, sharing a coherent, accessible, extensible Material UI design system. Preserve Core business logic and functional parity unless an explicit decision documents a change. Target Syncope 5, not 4.x.
+
+## Constraints
+- React and MUI; no mandatory commercial dependencies. Verify ASF third-party licensing, distributed bundles, assets and transitive dependencies.
+- Never expose anonymous technical credentials to the browser. Preserve server-side authorization and existing authentication semantics.
+- Reuse existing entitlements, improving consistency rather than inventing a replacement authorization model.
+- Support customization without forking; shared application shell; progressive non-blocking loading.
+- Research before implementation. Pin source revisions, cite official documentation, compare alternatives and record decisions. Proposed technologies (TypeScript strict, Spring BFF, Vite, TanStack Query, React Hook Form, Storybook) remain subject to study.
+- Research branch only; no application code changes. Implementation agents receive bounded specifications after design review. No upstream PR without maintainer approval.
+
+See REQUIREMENTS.md and ROADMAP.md.
