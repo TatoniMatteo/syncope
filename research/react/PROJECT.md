@@ -35,3 +35,5 @@ Core must not be modified, including REST contracts and business logic. Recover 
 - TypeScript strict, Storybook and linting accepted. Defer new automated test implementation to the final project phase; evaluate Java Selenium or Java Playwright for browser tests, consistent with existing Java tests. Do not remove existing tests or equate deferred tests with validated behavior; targeted feasibility checks remain distinct and require agreement.
 - Independent research project, no release commitment or upstream PR action. Add React without disrupting existing Wicket. A potential future PR is outside current scope; upstream write prohibition remains absolute.
 - User-facing research summaries should be concise; detailed evidence belongs in repository documents.
+
+- Confirmed palette strategy: generate complete light/dark schemes by default from one seed (#28A745 Console, #DC3545 Enduser), optionally a second secondary seed; support fully custom light and dark palettes through file configuration. Shared visual system does not require identical brand color. Both modes always supported.
