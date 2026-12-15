@@ -1,0 +1,30 @@
+# Research roadmap
+
+No production implementation before relevant research and design review. Each round records source commit, evidence, as-is behavior, requirements, alternatives, licensing implications, decision status, risks and acceptance criteria. Prototypes may be commissioned to resolve specific uncertainties.
+
+| Round | Topic | Deliverable |
+|---|---|---|
+| R00 | Vision and requirements | PROJECT.md, REQUIREMENTS.md, ROADMAP.md |
+| R01 | ASF compliance | licensing.md |
+| R02 | Current architecture | current-architecture.md |
+| R03 | Feature inventory | feature-inventory.md |
+| R04 | Authentication and sessions | authentication.md |
+| R05 | Existing entitlements and scopes | authorization.md |
+| R06 | Extensibility | extensibility.md |
+| R07 | API contracts | api-contracts.md |
+| R08 | Build, Maven, archetypes, packaging | build-and-deployment.md |
+| R09 | React architecture | frontend-architecture.md |
+| R10 | Component inventory | component-inventory.md |
+| R11 | MUI design system | design-system.md |
+| R12 | Shared application shell | application-shell.md |
+| R13 | Dynamic forms | dynamic-forms.md |
+| R14 | Interaction patterns | interaction-patterns.md |
+| R15 | Data tables | data-table.md |
+| R16 | Accessibility and personalization | accessibility.md |
+| R17 | Motion and loading | motion-and-loading.md |
+| R18 | Dashboard | dashboard.md |
+| R19 | Performance | performance.md |
+| R20 | Consolidated architecture | target-architecture.md and ADRs |
+| R21 | Implementation plan | bounded agent specifications |
+
+R00 draft established; remaining rounds pending. R01 and R02 are next. Research uses pinned upstream master revisions; baseline changes must be recorded. Implementation sequence: foundations, vertical slice, Enduser parity, Console migration. Keep research commits separate from upstream-ready implementation commits.
