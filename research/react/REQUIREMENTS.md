@@ -19,5 +19,6 @@ Initial baseline, subject to refinement through research. Acceptance criteria ar
 | REQ-13 | Security | Anonymous credentials server-side only; assess sessions, SSO, CSRF, logout, domain isolation and authorization |
 | REQ-14 | Compatibility | Inventory current features, modules, extensions, configurations, deployment and migration impacts |
 | REQ-15 | Performance | Establish reproducible budgets and representative datasets; measure startup, interactions, query cost and bundle size |
+| REQ-16 | Optional frontend coexistence | Wicket remains default; React is opt-in via application properties at startup; only selected frontend routes, filters and security configuration are active; existing Wicket customizations and deployments continue working. |
 
 All requirements apply across Enduser and Console where relevant. Core changes require a documented rationale. Exact APIs, libraries and thresholds are not finalized.
