@@ -14,3 +14,6 @@ Redesign the Enduser first and Console second, sharing a coherent, accessible, e
 - Research branch only; no application code changes. Implementation agents receive bounded specifications after design review. No upstream PR without maintainer approval.
 
 See REQUIREMENTS.md and ROADMAP.md.
+
+## Repository write boundary (mandatory)
+`apache/syncope` is strictly read-only. All writes, including commits, branches, issues, pull requests, comments and settings changes, must target `TatoniMatteo/syncope` only. Never write to the upstream repository. This overrides any earlier wording about upstream PR approval.
