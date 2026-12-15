@@ -39,10 +39,17 @@ import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.PlainJWT;
 import com.nimbusds.jwt.SignedJWT;
+import com.nimbusds.oauth2.sdk.id.Issuer;
+import com.nimbusds.openid.connect.sdk.AuthenticationRequest;
+import com.nimbusds.openid.connect.sdk.SubjectType;
+import com.nimbusds.openid.connect.sdk.op.OIDCProviderMetadata;
 import java.lang.reflect.Method;
+import java.net.URI;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import javax.cache.Cache;
 import org.apache.syncope.common.lib.SyncopeClientException;
 import org.apache.syncope.common.lib.oidc.OIDCLoginResponse;
 import org.apache.syncope.common.lib.oidc.OIDCRequest;
@@ -63,8 +70,11 @@ import org.pac4j.core.credentials.Credentials;
 import org.pac4j.core.credentials.SessionKeyCredentials;
 import org.pac4j.core.credentials.authenticator.Authenticator;
 import org.pac4j.core.exception.http.FoundAction;
+import org.pac4j.core.http.callback.NoParameterCallbackUrlResolver;
 import org.pac4j.oidc.client.OidcClient;
+import org.pac4j.oidc.config.OidcConfiguration;
 import org.pac4j.oidc.credentials.OidcCredentials;
+import org.pac4j.oidc.metadata.StaticOidcOpMetadataResolver;
 
 class OIDCC4UILogicTest {
 
@@ -92,8 +102,11 @@ class OIDCC4UILogicTest {
 
     private OIDCUserManager userManager;
 
+    private Cache<String, String> stateCache;
+
     private OIDCC4UILogic logic;
 
+    @SuppressWarnings("unchecked")
     @BeforeEach
     void setUp() {
         loginCache = mock(OIDCClientCache.class);
@@ -102,6 +115,8 @@ class OIDCC4UILogicTest {
         opDAO = mock(OIDCC4UIProviderDAO.class);
         accessTokenDAO = mock(AccessTokenDAO.class);
         userManager = mock(OIDCUserManager.class);
+        stateCache = mock(Cache.class);
+        when(stateCache.get("requestId")).thenReturn("state");
 
         logic = new OIDCC4UILogic(
                 loginCache,
@@ -110,7 +125,8 @@ class OIDCC4UILogicTest {
                 opDAO,
                 accessTokenDAO,
                 userManager,
-                mock(SessionStore.class));
+                mock(SessionStore.class),
+                stateCache);
     }
 
     private static OIDCC4UIProvider provider() {
@@ -135,6 +151,30 @@ class OIDCC4UILogicTest {
         return client;
     }
 
+    private static OidcClient configuredOidcClient() {
+        OidcConfiguration cfg = new OidcConfiguration();
+        cfg.setClientId("clientId");
+        cfg.setSecret("clientSecret");
+        cfg.setScope("openid");
+
+        OIDCProviderMetadata metadata = new OIDCProviderMetadata(
+                new Issuer("https://issuer.example"),
+                List.of(SubjectType.PUBLIC),
+                URI.create("https://issuer.example/jwks"));
+        metadata.setIDTokenJWSAlgs(new ArrayList<>(List.of(JWSAlgorithm.RS256)));
+        metadata.setAuthorizationEndpointURI(URI.create("https://issuer.example/authorize"));
+        metadata.setTokenEndpointURI(URI.create("https://issuer.example/token"));
+        cfg.setOpMetadataResolver(new StaticOidcOpMetadataResolver(cfg, metadata));
+        ((StaticOidcOpMetadataResolver) cfg.getOpMetadataResolver()).init();
+
+        OidcClient client = new OidcClient(cfg);
+        client.setName("op");
+        client.setCallbackUrlResolver(new NoParameterCallbackUrlResolver());
+        client.setCallbackUrl("https://client.example.com/callback");
+        client.init();
+        return client;
+    }
+
     @Test
     void createLoginRequestMissingProvider() {
         doReturn(Optional.empty()).when(opDAO).findByName("op");
@@ -143,36 +183,18 @@ class OIDCC4UILogicTest {
     }
 
     @Test
-    void createLoginRequestUsesExistingClient() {
+    void createLoginRequestUsesClientForCallbackUrl() {
         OIDCC4UIProvider op = provider();
         doReturn(Optional.of(op)).when(opDAO).findByName("op");
 
-        OidcClient client = oidcClient();
-        when(loginCache.get("op")).thenReturn(Optional.of(client));
-        when(client.getRedirectionAction(any(CallContext.class))).
-                thenReturn(Optional.of(new FoundAction("https://op.example.com/authorize")));
+        OidcClient client = configuredOidcClient();
+        when(loginCache.get(op, "https://client.example.com/callback")).thenReturn(client);
 
         OIDCRequest request = logic.createLoginRequest("https://client.example.com/callback", "op", false);
 
-        assertEquals("noop", request.id());
-        assertEquals("https://op.example.com/authorize", request.location());
-        verify(loginCache, never()).add(any(), anyString());
-    }
-
-    @Test
-    void createLoginRequestAddsClientWhenMissing() {
-        OIDCC4UIProvider op = provider();
-        doReturn(Optional.of(op)).when(opDAO).findByName("op");
-
-        OidcClient client = oidcClient();
-        when(loginCache.get("op")).thenReturn(Optional.empty());
-        when(loginCache.add(op, "https://client.example.com/callback")).thenReturn(client);
-        when(client.getRedirectionAction(any(CallContext.class))).
-                thenReturn(Optional.of(new FoundAction("https://op.example.com/authorize")));
-
-        assertEquals("https://op.example.com/authorize",
-                logic.createLoginRequest("https://client.example.com/callback", "op", false).location());
-        verify(loginCache).add(op, "https://client.example.com/callback");
+        assertTrue(!"noop".equals(request.id()));
+        assertTrue(request.location().startsWith("https://issuer.example/authorize?"));
+        verify(loginCache).get(op, "https://client.example.com/callback");
     }
 
     @Test
@@ -181,7 +203,7 @@ class OIDCC4UILogicTest {
         doReturn(Optional.of(op)).when(opDAO).findByName("op");
 
         OidcClient client = oidcClient();
-        when(loginCache.get("op")).thenReturn(Optional.of(client));
+        when(loginCache.get(op, "https://client.example.com/callback")).thenReturn(client);
         when(client.getRedirectionAction(any(CallContext.class))).thenReturn(Optional.empty());
 
         SyncopeClientException sce = assertThrows(SyncopeClientException.class,
@@ -198,7 +220,7 @@ class OIDCC4UILogicTest {
         doReturn(Optional.of(op)).when(opDAO).findByName("op");
 
         OidcClient client = oidcClient();
-        when(loginCache.get("op")).thenReturn(Optional.of(client));
+        when(loginCache.get(op, "https://client/callback")).thenReturn(client);
 
         JWTClaimsSet claims = new JWTClaimsSet.Builder().
                 subject("sub").
@@ -222,7 +244,7 @@ class OIDCC4UILogicTest {
                 eq(Optional.empty()), eq("john"), anyMap(), eq(true))).
                 thenReturn(new AccessTokenDataBinder.AccessTokenInfo("jwt", expiration));
 
-        OIDCLoginResponse response = logic.login("requestId", "https://client/callback", "code", "op");
+        OIDCLoginResponse response = logic.login("requestId", "https://client/callback", "op", "code", "state");
 
         assertEquals("john", response.getUsername());
         assertEquals("jwt", response.getAccessToken());
@@ -240,7 +262,7 @@ class OIDCC4UILogicTest {
         when(op.isSelfRegUnmatching()).thenReturn(true);
 
         OidcClient client = oidcClient();
-        when(loginCache.get("op")).thenReturn(Optional.of(client));
+        when(loginCache.get(op, "https://client/callback")).thenReturn(client);
 
         JWTClaimsSet claims = new JWTClaimsSet.Builder().subject("sub").build();
         String idToken = new PlainJWT(claims).serialize();
@@ -255,7 +277,7 @@ class OIDCC4UILogicTest {
 
         when(userManager.findMatchingUser(eq("sub"), any(Item.class))).thenReturn(List.of());
 
-        OIDCLoginResponse response = logic.login("requestId", "https://client/callback", "code", "op");
+        OIDCLoginResponse response = logic.login("requestId", "https://client/callback", "op", "code", "state");
 
         assertTrue(response.isSelfReg());
         assertEquals("sub", response.getUsername());
@@ -269,7 +291,7 @@ class OIDCC4UILogicTest {
         doReturn(Optional.of(op)).when(opDAO).findByName("op");
 
         OidcClient client = oidcClient();
-        when(loginCache.get("op")).thenReturn(Optional.of(client));
+        when(loginCache.get(op, "https://client/callback")).thenReturn(client);
 
         Authenticator authenticator = mock(Authenticator.class);
         when(client.getAuthenticator()).thenReturn(authenticator);
@@ -278,7 +300,7 @@ class OIDCC4UILogicTest {
         }).when(authenticator).validate(any(CallContext.class), any(Credentials.class));
 
         SyncopeClientException sce = assertThrows(SyncopeClientException.class,
-                () -> logic.login("requestId", "https://client/callback", "code", "op"));
+                () -> logic.login("requestId", "https://client/callback", "op", "code", "state"));
         assertEquals(ClientExceptionType.Unknown, sce.getType());
         assertTrue(sce.getElements().contains("broken"));
     }
@@ -289,11 +311,11 @@ class OIDCC4UILogicTest {
         doReturn(Optional.of(op)).when(opDAO).findByName("op");
 
         OidcClient client = oidcClient();
-        when(loginCache.get("op")).thenReturn(Optional.of(client));
+        when(loginCache.get(op, "https://client/callback")).thenReturn(client);
         when(client.getAuthenticator()).thenReturn(mock(Authenticator.class));
 
         SyncopeClientException sce = assertThrows(SyncopeClientException.class,
-                () -> logic.login("requestId", "https://client/callback", "code", "op"));
+                () -> logic.login("requestId", "https://client/callback", "op", "code", "state"));
         assertEquals(ClientExceptionType.Unknown, sce.getType());
         assertTrue(sce.getElements().contains("Unable to extract OIDC claims"));
     }
@@ -304,7 +326,7 @@ class OIDCC4UILogicTest {
         doReturn(Optional.of(op)).when(opDAO).findByName("op");
 
         OidcClient client = oidcClient();
-        when(loginCache.get("op")).thenReturn(Optional.of(client));
+        when(loginCache.get(op, "https://client/callback")).thenReturn(client);
 
         JWTClaimsSet claims = new JWTClaimsSet.Builder().subject("sub").build();
         Authenticator authenticator = mock(Authenticator.class);
@@ -318,7 +340,7 @@ class OIDCC4UILogicTest {
         when(userManager.findMatchingUser(eq("sub"), any(Item.class))).thenReturn(List.of("john", "jane"));
 
         assertThrows(IllegalArgumentException.class,
-                () -> logic.login("requestId", "https://client/callback", "code", "op"));
+                () -> logic.login("requestId", "https://client/callback", "op", "code", "state"));
     }
 
     @Test
@@ -327,7 +349,7 @@ class OIDCC4UILogicTest {
         doReturn(Optional.of(op)).when(opDAO).findByName("op");
 
         OidcClient client = oidcClient();
-        when(logoutCache.get("op")).thenReturn(Optional.of(client));
+        when(logoutCache.get(op, "https://client.example.com/callback")).thenReturn(client);
         when(client.getLogoutAction(any(CallContext.class), any(), eq("https://client.example.com/callback"))).
                 thenReturn(Optional.of(new FoundAction("https://op.example.com/logout")));
 
@@ -367,7 +389,7 @@ class OIDCC4UILogicTest {
         doReturn(Optional.of(op)).when(opDAO).findByName("op");
 
         OidcClient client = oidcClient();
-        when(logoutCache.get("op")).thenReturn(Optional.of(client));
+        when(logoutCache.get(op, "https://client.example.com/callback")).thenReturn(client);
         when(client.getLogoutAction(any(CallContext.class), any(), anyString())).thenReturn(Optional.empty());
 
         String accessToken = signedJwt(new JWTClaimsSet.Builder().
@@ -384,7 +406,7 @@ class OIDCC4UILogicTest {
         doReturn(Optional.of(op)).when(opDAO).findByName("op");
 
         OidcClient client = oidcClient();
-        when(logoutCache.get("op")).thenReturn(Optional.of(client));
+        when(logoutCache.get(op, "https://client.example.com/callback")).thenReturn(client);
 
         SessionKeyCredentials credentials = new SessionKeyCredentials();
         credentials.setSessionKey("sessionKey");
@@ -421,7 +443,7 @@ class OIDCC4UILogicTest {
         doReturn(Optional.of(op)).when(opDAO).findByName("op");
 
         OidcClient client = oidcClient();
-        when(logoutCache.get("op")).thenReturn(Optional.of(client));
+        when(logoutCache.get(op, "https://client.example.com/callback")).thenReturn(client);
         when(client.getCredentials(any(CallContext.class))).thenReturn(Optional.empty());
 
         String logoutToken = signedJwt(new JWTClaimsSet.Builder().audience("op").build());
@@ -430,6 +452,77 @@ class OIDCC4UILogicTest {
                 () -> logic.backChannelLogout(logoutToken, "https://client.example.com/callback"));
         assertEquals(ClientExceptionType.Unknown, sce.getType());
         assertTrue(sce.getElements().contains("Could not validate the logout token"));
+    }
+
+    @Test
+    void createLoginRequestStoresStateUnderRequestId() throws Exception {
+        OIDCC4UIProvider op = provider();
+        doReturn(Optional.of(op)).when(opDAO).findByName("op");
+        when(loginCache.get(op, "https://client.example.com/callback")).thenReturn(configuredOidcClient());
+
+        OIDCRequest request = logic.createLoginRequest("https://client.example.com/callback", "op", false);
+
+        assertTrue(!"noop".equals(request.id()));
+        String state = AuthenticationRequest.parse(URI.create(request.location())).getState().getValue();
+        verify(stateCache).put(request.id(), state);
+    }
+
+    @Test
+    void loginRejectsMissingState() {
+        SyncopeClientException sce = assertThrows(SyncopeClientException.class,
+                () -> logic.login(
+                        "requestId", "https://client.example.com/callback", "op", "code", null));
+
+        assertEquals(ClientExceptionType.InvalidRequest, sce.getType());
+        verify(stateCache, never()).remove(any());
+        verify(opDAO, never()).findByName(any());
+    }
+
+    @Test
+    void loginRejectsMismatchedState() {
+        when(stateCache.get("requestId")).thenReturn("expected");
+
+        SyncopeClientException sce = assertThrows(SyncopeClientException.class,
+                () -> logic.login(
+                        "requestId", "https://client.example.com/callback", "op", "code", "attackerState"));
+
+        assertEquals(ClientExceptionType.InvalidRequest, sce.getType());
+        verify(stateCache, never()).remove(any());
+        verify(opDAO, never()).findByName(any());
+    }
+
+    @Test
+    void loginRejectsUnknownState() {
+        when(stateCache.get("requestId")).thenReturn(null);
+
+        SyncopeClientException sce = assertThrows(SyncopeClientException.class,
+                () -> logic.login("requestId", "https://client.example.com/callback", "op", "code", "state"));
+
+        assertEquals(ClientExceptionType.InvalidRequest, sce.getType());
+        verify(stateCache, never()).remove(any());
+        verify(opDAO, never()).findByName(any());
+    }
+
+    @Test
+    void loginAcceptsMatchingStateAndConsumesIt() {
+        when(stateCache.get("requestId")).thenReturn("expected");
+        doReturn(Optional.empty()).when(opDAO).findByName("op");
+
+        assertThrows(NotFoundException.class, () -> logic.login(
+                "requestId", "https://client.example.com/callback", "op", "code", "expected"));
+
+        verify(stateCache).remove("requestId");
+    }
+
+    @Test
+    void loginConsumesStateOnlyOnce() {
+        when(stateCache.get("requestId")).thenReturn("expected", (String) null);
+
+        logic.validateState("requestId", "expected");
+
+        SyncopeClientException sce = assertThrows(SyncopeClientException.class,
+                () -> logic.validateState("requestId", "expected"));
+        assertEquals(ClientExceptionType.InvalidRequest, sce.getType());
     }
 
     @Test
