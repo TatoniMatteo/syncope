@@ -20,3 +20,6 @@ See REQUIREMENTS.md and ROADMAP.md.
 
 ## Frontend coexistence (confirmed)
 Wicket remains supported and unchanged by default. React is an optional alternative, independently selectable for Enduser and later Console through a simple supported deployment or configuration mechanism. No removal of Wicket or forced migration. Properties are not mandatory: Maven dependency/profile selection is also acceptable. The exact selector, module layout, dependency isolation and Spring auto-configuration strategy remain to be designed and validated in R08.
+
+## Independent UX redesign (confirmed)
+Preserve functional behavior and business rules, not Wicket visual layouts, page hierarchy, interaction patterns or class architecture. React is a new UX designed with native React composition and MUI; existing UI and extension points are evidence of capabilities, not templates to reproduce.
