@@ -1,0 +1,35 @@
+# R18 — Dashboard
+
+Status: research proposal; baseline 7748a378ef0478c81cb2007ff63e8259c1a9a7eb. R03/R05/R07/R12/R17 govern parity, permissions, contracts, shell and async state.
+
+## Evidence and metric catalogue
+At baseline Console Dashboard.java builds overview, access tokens, control, system and optional extensions tabs. DashboardOverviewPanel reads anonymousClient.numbers() and system() initially and on websocket timer; SyncopeAnonymousClient implements both by independently fetching /actuator/info and projecting JSON, so multiple calls can retrieve the same full payload. This is static evidence, not a measured cost. NumbersInfo and SystemInfo records in common/idrepo/lib define actual fields. JobWidget gets notification job only with NOTIFICATION_LIST, task jobs/recent executions with TASK_LIST and report equivalents with REPORT_LIST (recent requests limited to 10 each). DashboardAccessTokensPanel guards ACCESS_TOKEN_LIST; DashboardSystemPanel DB export uses KEYMASTER. Enduser Dashboard.java mounts UserProfileWidget, not administrative metrics.
+Sources: https://github.com/apache/syncope/tree/7748a378ef0478c81cb2007ff63e8259c1a9a7eb/client/idrepo/console/src/main/java/org/apache/syncope/client/console ; https://github.com/apache/syncope/tree/7748a378ef0478c81cb2007ff63e8259c1a9a7eb/common/idrepo/lib/src/main/java/org/apache/syncope/common/lib/info .
+
+| Capability | Actual data/meaning | Proposed view and guard |
+|---|---|---|
+| Users/groups totals | NumbersInfo totalUsers/totalGroups | count cards; domain-level aggregate policy required |
+| Other counts | totalAny1/2 if configured, otherwise roles/resources in legacy panel | named counts; preserve fallback and explicit scope |
+| User status | usersByStatus | bar or donut and accessible table; actual status keys |
+| Realm distribution | users/groups/any1/any2ByRealm | grouped bar/table; no assumed subtree rollup |
+| Configuration completeness | weighted true flags from ConfItem | checklist + weighted percentage; not security/compliance rating |
+| System load | systemLoadAverage, uptime, total/free/maxMemory | separate load average and memory charts with units; do not call load average CPU percent |
+| Jobs and recent executions | existing job and execution APIs | independent lists, per-operation permission and outcomes |
+| Access tokens | existing token directory | dedicated section/route candidate; preserve all actions |
+| System info and export | git/build/system info and existing export | dedicated system view candidate; KEYMASTER for export |
+| Extension widgets | BaseExtWidget/ExtWidget and extension inventory | registered widgets, existing module-specific data and guards |
+| Enduser profile | UserProfileWidget | profile summary and authorized self-service actions |
+
+Completeness weights in NumbersInfo.ConfItem: RESOURCE 20, ACCOUNT_POLICY 10, PASSWORD_POLICY 10, NOTIFICATION 8, PULL_TASK 10, ANY_TYPE 5, SECURITY_QUESTION 12, ROLE 15. CompletenessWidget counts Boolean true scores and divides by total weight, rounded; preserve legacy definition if shown. Missing data must not be presented as complete or as zero without explanation. Verify actual contributor, domain semantics, scope, refresh cost and treatment of optional modules before claiming metric accuracy. LoadWidget multiplies load average by 1000 and plots total memory; redesign presentation with correct labels and preserve values, not imply CPU utilization. No historical trends beyond actual source samples.
+
+## R18-D01 — Authorization and data sources
+Never expose raw actuator payload or technical credentials. Existing anonymous metrics are a specific security design gap for the new BFF: domain aggregate visibility cannot be inferred from scoped USER_SEARCH or mere authentication. Prefer authorized existing search totals for scoped counts only where exact semantics/cost proven; do not substitute scoped counts for global counts silently. Technical info adapter may serve explicitly allowlisted, projected fields under an approved existing entitlement/scope policy and domain validation; no blanket anonymous fallback. If no appropriate existing permission can be established, leave capability pending security review rather than silently dropping it or inventing RBAC. Preserve administrative operations and all extension capabilities; moving tabs to separate pages is proposal, not removal approval. Drill-down only when corresponding query and scope authorized; show scope and source timestamp. Unknown/error differs from zero.
+
+## R18-D02 — Widget registry and layout
+Widget descriptor: stable ID, translated title, component loader, availability and operation requirements, supported sizes, default placement, query dependencies/freshness policy, configuration schema, optional drill-down. Use extension SDK, no private app imports. Host enforces guard before mount/fetch; widget error boundary, local skeleton/empty/error and refresh states. Layout initial CSS grid with responsive spans and deterministic ordered list, keyboard-accessible move/resize controls and non-drag alternatives. React Grid Layout candidate only if free-form layouts justify cost and accessible interaction proof; prefer simple grid to start. Personal layout can add/remove/reorder authorized widgets, reset to defaults; mandatory widgets distinguished from defaults, no arbitrary code/config queries. R16 persistence constraints. Enduser prioritize profile, security, requests and self-service actions where module installed; do not copy Console metrics. No feature removal.
+
+## R18-D03 — Data and charts
+Prefer MUI X Charts Community for common charts, plain MUI for counts and checklist; no Pro features. Alternatives Chart.js (legacy familiarity) or custom SVG only if measured need. License and exact peer versions R01 gate. https://mui.com/x/react-charts/ ; https://mui.com/x/introduction/licensing/ . Accessible table/text equivalents, units, labels, non-color encoding, reduced motion; no invented chart history. Shared query keys for same authorized metric snapshot; BFF coalesce /actuator/info fetches only after policy and scope proof, do not log or forward full payload. Independent job/extension/metric failure domains, bounded concurrency, initial stagger and visibility-aware refresh (R19). Do not prefetch widget data until authenticated dashboard route mounts. Hidden/uninstalled/unauthorized widgets issue zero queries. No per-widget duplicate fetch of same source; shared source failure affects dependent widgets only.
+
+## Acceptance and gates
+All existing dashboard capabilities inventoried and mapped, exact extension and operation call chains remain open. No widget calls on login path; no data leak to delegated/scoped users; metrics labelled correctly and freshness explicit. Accessible customization, isolated errors, no duplicate identical source fetch. Proposed global metrics authorization, layout engine and moving management sections need approval/validation before implementation. No implementation/build/tests. R19 next.
